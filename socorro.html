@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painel de Desempenho dos Alunos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Chart.js para o gráfico em teia -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> <!-- [web:25] -->
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f7f2ff;
+      color: #3b3054;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      padding: 24px 28px 28px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .student-info h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .student-info p {
+      margin: 4px 0 0;
+      color: #7a7199;
+      font-size: 14px;
+    }
+
+    .teacher-box {
+      text-align: right;
+    }
+
+    .teacher-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: #7a7199;
+      letter-spacing: 0.08em;
+    }
+
+    .teacher-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #7c3aed;
+    }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filters select {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      font-size: 13px;
+      background: #faf8ff;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: #faf8ff;
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .category-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .category-name {
+      color: #4b3f6b;
+    }
+
+    .badge-score {
+      min-width: 46px;
+      text-align: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #e0f7ec;
+      color: #166534;
+    }
+
+    .badge-score.medium {
+      background: #fff4e5;
+      color: #92400e;
+    }
+
+    .badge-score.low {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .mean-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #e5d9ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mean-label {
+      font-size: 13px;
+      color: #7a7199;
+    }
+
+    .mean-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #7c3aed;
+    }
+
+    .engagement-card {
+      margin-top: 12px;
+    }
+
+    .engagement-row {
+      margin-bottom: 10px;
+    }
+
+    .engagement-label-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 13px;
+      color: #4b3f6b;
+    }
+
+    .engagement-bar-wrapper {
+      position: relative;
+      width: 100%;
+      height: 16px;
+      background: #e5defb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .engagement-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #a855f7);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .engagement-bar-marks {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .engagement-bar-marks span {
+      width: 1px;
+      height: 70%;
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .engagement-score-pill {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f5f3ff;
+      color: #7c3aed;
+      border: 1px solid #e0dbff;
+    }
+
+    .engagement-legend {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #9b8bbf;
+    }
+
+    #radarContainer {
+      height: 260px;
+    }
+
+    .legend-inline {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #7a7199;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      margin-right: 4px;
+    }
+
+    .legend-dot-aluno {
+      background: rgba(124, 58, 237, 0.8);
+    }
+
+    .legend-dot-turma {
+      background: rgba(148, 163, 184, 0.9);
+    }
+
+    .bottom-row {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .observations-card {
+      background: #faf8ff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      min-height: 110px;
+    }
+
+    .observations-card h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .observations-text {
+      font-size: 13px;
+      color: #4b3f6b;
+      line-height: 1.4;
+    }
+
+    .period-text {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #9b8bbf;
+      text-align: right;
+    }
+
+    .pdf-button {
+      margin-top: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: #7c3aed;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .pdf-button:hover {
+      background: #6d28d9;
+    }
+
+    @media (max-width: 900px) {
+      .layout,
+      .bottom-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Estilo para impressão (PDF) */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+
+      .page {
+        box-shadow: none;
+        border-radius: 0;
+        margin: 0;
+        width: 100%;
+      }
+
+      .pdf-button {
+        display: none; /* Esconde o botão no PDF */
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <!-- TOPO: nome do aluno e filtro -->
+    <div class="top-bar">
+      <div class="student-info">
+        <h1 id="studentName">Aluno</h1>
+        <p id="classInfo">Turma · Horário</p>
+        <div class="filters">
+          <select id="studentSelect"></select>
+        </div>
+      </div>
+      <div class="teacher-box">
+        <div class="teacher-label">Teacher</div>
+        <div class="teacher-name" id="teacherNameHeader">—</div>
+        <button class="pdf-button" onclick="window.print()">Baixar PDF</button>
+      </div>
+    </div>
+
+    <!-- MEIO: desempenho + gráfico -->
+    <div class="layout">
+      <div>
+        <div class="card" id="desempenhoCard">
+          <h2>Desempenho por categoria</h2>
+          <div class="category-row">
+            <span class="category-name">Fala</span>
+            <span id="scoreFala" class="badge-score">–</span>
+          </div>
+          <div class="category-row">
+            <span class="category-name">Audição</span>
+            <span id="scoreAudicao" class="badge-score">–</span>
+          </div>
+          <div class="category-row">
+            <span class="category-name">Leitura</span>
+            <span id="scoreLeitura" class="badge-score">–</span>
+          </div>
+          <div class="category-row">
+            <span class="category-name">Escrita</span>
+            <span id="scoreEscrita" class="badge-score">–</span>
+          </div>
+          <div class="category-row">
+            <span class="category-name">Gramática</span>
+            <span id="scoreGramatica" class="badge-score">–</span>
+          </div>
+          <div class="mean-box">
+            <span class="mean-label">Média geral</span>
+            <span class="mean-value" id="meanScore">–</span>
+          </div>
+        </div>
+
+        <div class="card engagement-card">
+          <h2>Engajamento</h2>
+
+          <div class="engagement-row">
+            <div class="engagement-label-line">
+              <span>Presença</span>
+              <span id="scorePresencaLabel" class="engagement-score-pill">–</span>
+            </div>
+            <div class="engagement-bar-wrapper">
+              <div id="barPresenca" class="engagement-bar-fill" style="width:0%;"></div>
+              <div class="engagement-bar-marks">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="engagement-row">
+            <div class="engagement-label-line">
+              <span>Engajamento</span>
+              <span id="scoreEngajamentoLabel" class="engagement-score-pill">–</span>
+            </div>
+            <div class="engagement-bar-wrapper">
+              <div id="barEngajamento" class="engagement-bar-fill" style="width:0%;"></div>
+              <div class="engagement-bar-marks">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="engagement-row">
+            <div class="engagement-label-line">
+              <span>Desenvolvimento</span>
+              <span id="scoreDesenvolvimentoLabel" class="engagement-score-pill">–</span>
+            </div>
+            <div class="engagement-bar-wrapper">
+              <div id="barDesenvolvimento" class="engagement-bar-fill" style="width:0%;"></div>
+              <div class="engagement-bar-marks">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="engagement-legend">
+            1 = nível baixo · 5 = nível alto
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Gráfico de desempenho</h2>
+        <div id="radarContainer">
+          <canvas id="radarChart"></canvas>
+        </div>
+        <div class="legend-inline">
+          <span class="legend-dot legend-dot-aluno"></span> Aluno
+          &nbsp;&nbsp;
+          <span class="legend-dot legend-dot-turma"></span> Média da turma
+        </div>
+      </div>
+    </div>
+
+    <!-- OBSERVAÇÕES EMBAIXO, À DIREITA -->
+    <div class="bottom-row">
+      <div></div>
+      <div class="observations-card">
+        <h2>Observações</h2>
+        <div class="observations-text" id="observacoesText">
+          —
+        </div>
+        <div class="period-text" id="periodText">
+          Período: —
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Links CSV das abas publicadas da sua planilha
+    const SHEET_URL_DESEMPENHO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQESGm3F1v6E2jFnRIQGzYa95peXCSnq78XkndaK3Y080r9Jeg2jxJlXzD9QxS5dffGRlUG_qkIanvs/pub?gid=134064700&single=true&output=csv";
+
+    const SHEET_URL_ENGAJAMENTO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQESGm3F1v6E2jFnRIQGzYa95peXCSnq78XkndaK3Y080r9Jeg2jxJlXzD9QxS5dffGRlUG_qkIanvs/pub?gid=405962107&single=true&output=csv";
+
+    // Estrutura da aba de desempenho
+    let alunos = [];          // [{nome, fala, audicao, leitura, escrita, gramatica, media}]
+    let professorNome = "";   // O3
+    let infoTurma = "";       // A1:O2
+    let datasTurma = "";      // A3:C3
+
+    // Estrutura da aba de engajamento
+    let engajamentoAlunos = []; // [{nome, presenca, engajamento, desenvolvimento}]
+
+    let radarChart;
+
+    async function carregarTexto(url) {
+      const resp = await fetch(url);        // [web:31][web:34]
+      return await resp.text();
+    }
+
+    function parseCSV(text) {
+      const linhas = text.split(/\r?\n/);
+      return linhas.map(l => l.split(","));
+    }
+
+    function carregarEstruturaDesempenho(matriz) {
+      // professor em O3 -> linha índice 2 (0-based), col O => 14 (A=0,...,O=14)
+      if (matriz[2] && matriz[2][14]) {
+        professorNome = matriz[2][14].trim();
+      } else {
+        professorNome = "";
+      }
+
+      // info da turma A1:O2 -> linha 0 e 1, col 0 a 14
+      const linha1 = matriz[0] ? matriz[0].join(" ") : "";
+      const linha2 = matriz[1] ? matriz[1].join(" ") : "";
+      infoTurma = (linha1 + " " + linha2).replace(/\s+/g, " ").trim();
+
+      // datas da turma A3:C3 -> linha 2, col 0 a 2
+      if (matriz[2]) {
+        const datas = matriz[2].slice(0, 3).join(" · ");
+        datasTurma = datas.trim();
+      } else {
+        datasTurma = "";
+      }
+
+      // alunos B5:B16 (linhas 4 a 15, col B=1)
+      alunos = [];
+      for (let row = 4; row <= 15; row++) {
+        const linha = matriz[row] || [];
+        const nome = (linha[1] || "").trim();       // B
+        if (!nome) continue;
+
+        const fala = parseFloat(linha[3] || "0");        // D
+        const audicao = parseFloat(linha[5] || "0");     // F
+        const leitura = parseFloat(linha[7] || "0");     // H
+        const escrita = parseFloat(linha[9] || "0");     // J
+        const gramatica = parseFloat(linha[11] || "0");  // L
+        const media = parseFloat(linha[13] || "0");      // N
+
+        alunos.push({
+          nome,
+          fala,
+          audicao,
+          leitura,
+          escrita,
+          gramatica,
+          media
+        });
+      }
+    }
+
+    function carregarEstruturaEngajamento(matriz) {
+      engajamentoAlunos = [];
+      // B5:B16 (linhas 4–15)
+      for (let row = 4; row <= 15; row++) {
+        const linha = matriz[row] || [];
+        const nome = (linha[1] || "").trim();         // B
+        if (!nome) continue;
+
+        const desenvolvimento = parseFloat(linha[5] || "0"); // F
+        const engajamento = parseFloat(linha[7] || "0");     // H
+        const presenca = parseFloat(linha[9] || "0");        // J
+
+        engajamentoAlunos.push({
+          nome,
+          presenca,
+          engajamento,
+          desenvolvimento
+        });
+      }
+    }
+
+    function popularSelectAlunos() {
+      const select = document.getElementById("studentSelect");
+      select.innerHTML = alunos
+        .map((a, idx) => `<option value="${idx}">${a.nome}</option>`)
+        .join("");
+      select.addEventListener("change", atualizarPainel);
+    }
+
+    function classificarBadge(nota) {
+      if (isNaN(nota)) return "medium";
+      if (nota >= 4) return "";
+      if (nota >= 3) return "medium";
+      return "low";
+    }
+
+    function atualizarPainel() {
+      const idx = parseInt(document.getElementById("studentSelect").value || "0");
+      if (!alunos[idx]) return;
+      const aluno = alunos[idx];
+
+      document.getElementById("studentName").textContent = aluno.nome;
+      document.getElementById("classInfo").textContent = infoTurma || "Turma";
+      document.getElementById("teacherNameHeader").textContent = professorNome || "Professor";
+
+      function setBadge(id, valor) {
+        const el = document.getElementById(id);
+        el.textContent = isNaN(valor) ? "–" : valor.toFixed(1);
+        el.className = "badge-score " + classificarBadge(valor);
+      }
+
+      setBadge("scoreFala", aluno.fala);
+      setBadge("scoreAudicao", aluno.audicao);
+      setBadge("scoreLeitura", aluno.leitura);
+      setBadge("scoreEscrita", aluno.escrita);
+      setBadge("scoreGramatica", aluno.gramatica);
+
+      document.getElementById("meanScore").textContent =
+        isNaN(aluno.media) ? "–" : aluno.media.toFixed(1);
+
+      // Observações (por enquanto usando datas da turma)
+      const obs = "Relatório baseado nas aulas: " + (datasTurma || "—");
+      document.getElementById("observacoesText").textContent = obs;
+      document.getElementById("periodText").textContent =
+        "Período: " + (datasTurma || "—") + " · " + (infoTurma || "");
+
+      // Média da turma por categoria
+      const falaTurma = mediaTurma("fala");
+      const audicaoTurma = mediaTurma("audicao");
+      const leituraTurma = mediaTurma("leitura");
+      const escritaTurma = mediaTurma("escrita");
+      const gramaticaTurma = mediaTurma("gramatica");
+
+      atualizarRadarChart(
+        [aluno.fala, aluno.audicao, aluno.leitura, aluno.escrita, aluno.gramatica],
+        [falaTurma, audicaoTurma, leituraTurma, escritaTurma, gramaticaTurma]
+      );
+
+      // Engajamento
+      const engAluno = engajamentoAlunos.find(e => e.nome === aluno.nome);
+      atualizarEngajamentoBars(engAluno);
+    }
+
+    function mediaTurma(campo) {
+      const arr = alunos.map(a => parseFloat(a[campo] || 0));
+      const soma = arr.reduce((acc, v) => acc + v, 0);
+      return arr.length ? soma / arr.length : 0;
+    }
+
+    function atualizarRadarChart(valAluno, valTurma) {
+      const ctx = document.getElementById("radarChart").getContext("2d");
+      const labels = ["Fala", "Audição", "Leitura", "Escrita", "Gramática"];
+
+      if (radarChart) radarChart.destroy();
+
+      radarChart = new Chart(ctx, {
+        type: "radar",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Aluno",
+              data: valAluno,
+              backgroundColor: "rgba(124, 58, 237, 0.25)",
+              borderColor: "rgba(124, 58, 237, 0.9)",
+              borderWidth: 2,
+              pointBackgroundColor: "rgba(124, 58, 237, 0.9)"
+            },
+            {
+              label: "Média da turma",
+              data: valTurma,
+              backgroundColor: "rgba(148, 163, 184, 0.15)",
+              borderColor: "rgba(148, 163, 184, 0.9)",
+              borderWidth: 1.5,
+              pointBackgroundColor: "rgba(148, 163, 184, 0.9)"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            r: {
+              suggestedMin: 0,
+              suggestedMax: 5,
+              ticks: {
+                stepSize: 1,
+                backdropColor: "transparent"
+              },
+              grid: {
+                color: "#e5defb"
+              },
+              angleLines: {
+                color: "#e5defb"
+              },
+              pointLabels: {
+                color: "#4b3f6b",
+                font: { size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function atualizarEngajamentoBars(dados) {
+      const padrao = { presenca: 0, engajamento: 0, desenvolvimento: 0 };
+      const info = dados || padrao;
+
+      const campos = [
+        { campo: "presenca", barId: "barPresenca", labelId: "scorePresencaLabel" },
+        { campo: "engajamento", barId: "barEngajamento", labelId: "scoreEngajamentoLabel" },
+        { campo: "desenvolvimento", barId: "barDesenvolvimento", labelId: "scoreDesenvolvimentoLabel" }
+      ];
+
+      campos.forEach(({ campo, barId, labelId }) => {
+        const valor = parseFloat(info[campo] || 0);
+        const porc = Math.max(0, Math.min(5, valor)) * 20; // 1–5 -> 20–100%
+        document.getElementById(barId).style.width = porc + "%";
+        document.getElementById(labelId).textContent =
+          isNaN(valor) || valor === 0 ? "–" : valor;
+      });
+    }
+
+    async function init() {
+      try {
+        const textoDesempenho = await carregarTexto(SHEET_URL_DESEMPENHO); // [web:31][web:34]
+        const matrizDes = parseCSV(textoDesempenho);
+        carregarEstruturaDesempenho(matrizDes);
+
+        const textoEngajamento = await carregarTexto(SHEET_URL_ENGAJAMENTO); // [web:31][web:34]
+        const matrizEng = parseCSV(textoEngajamento);
+        carregarEstruturaEngajamento(matrizEng);
+
+        popularSelectAlunos();
+        atualizarPainel();
+      } catch (e) {
+        console.error(e);
+        alert("Erro ao carregar dados. Verifique os links CSV das abas da planilha.");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
